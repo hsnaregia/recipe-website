@@ -166,8 +166,22 @@ function renderResults(meals) {
   });
 }
 
-function openRecipe(meal) {
+async function openRecipe(meal) {
   if (!meal) return;
+
+  if (!meal.strInstructions && meal.idMeal) {
+    try {
+      const response = await fetch(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${encodeURIComponent(meal.idMeal)}`);
+      if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+      const data = await response.json();
+      meal = data.meals?.[0];
+      if (!meal) throw new Error('Recipe details were not found.');
+    } catch (error) {
+      console.error('Could not load recipe details:', error);
+      alert('جزئیات دستور غذا دریافت نشد. دوباره تلاش کن.');
+      return;
+    }
+  }
 
   toggle(main, false);
   toggle(searchResults, false);
