@@ -22,9 +22,14 @@ const ingredientsContainer = document.getElementById('recipe_ingredients_contain
 const instructionsContainer = document.getElementById('instruction_container');
 const instructions = document.getElementById('instruction');
 
-const randomMeals = [];
+const randomCards = Array.from({ length: 4 }, (_, index) => {
+  const number = index + 1;
+  const title = document.getElementById(`random_itm_txt_${number}`);
+  const image = document.getElementById(`random_itm_img_${number}`);
+  return { card: title?.closest('.card'), title, image };
+});
+
 let activeMode = 0;
-let allMeals = [];
 let rowCount = 0;
 
 const modeLabels = [
@@ -60,7 +65,7 @@ function clearResults() {
     document.getElementById(`row${index}`)?.remove();
   }
   rowCount = 0;
-  allMeals = [];
+
 }
 
 function showHome() {
@@ -116,7 +121,6 @@ async function searchRecipes() {
       return;
     }
 
-    allMeals = meals;
     renderResults(meals);
     toggle(main, false);
     toggle(nav, false);
@@ -215,15 +219,26 @@ async function loadRandomMeals() {
       const meal = data.meals?.[0];
       if (!meal) continue;
 
-      randomMeals[index] = meal;
-      const title = document.getElementById(`random_itm_txt_${index + 1}`);
-      const image = document.getElementById(`random_itm_img_${index + 1}`);
+      const { card, title, image } = randomCards[index];
+      if (!title || !image || !card) continue;
+
       title.textContent = meal.strMeal.length > 30
         ? `${meal.strMeal.slice(0, 27)}...`
         : meal.strMeal;
       image.src = meal.strMealThumb;
-      image.alt = meal.strMeal;
-      title.onclick = () => openRecipe(meal);
+      image.alt = `${meal.strMeal} recipe`;
+
+      const open = () => openRecipe(meal);
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('aria-label', `Open recipe: ${meal.strMeal}`);
+      card.addEventListener('click', open);
+      card.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          open();
+        }
+      });
     } catch (error) {
       console.error('Could not load a random recipe:', error);
     }
