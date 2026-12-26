@@ -30,7 +30,13 @@ Install the development dependency:
 npm install
 ```
 
-Build the Tailwind stylesheet from the repository root:
+Run the utility tests and build the Tailwind stylesheet from the repository root:
+
+```bash
+npm test
+```
+
+```bash
 
 ```bash
 npm run build
@@ -85,3 +91,7 @@ The interface text is primarily Persian, while search terms for recipes, ingredi
 ## Continuous Integration
 
 GitHub Actions installs the locked dependencies with `npm ci` and runs `npm run build` on pull requests and pushes to `main`. This checks stylesheet generation; it does not replace browser testing against TheMealDB.
+
+## Continuous Integration
+
+GitHub Actions installs the locked dependencies, runs the Node.js unit tests, and builds the Tailwind stylesheet on pull requests and pushes to `main`. Live recipe data still depends on TheMealDB and should be checked in a browser with network access.
