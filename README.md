@@ -30,16 +30,16 @@ Install the development dependency:
 npm install
 ```
 
-Generate the Tailwind stylesheet from the repository root:
+Build the Tailwind stylesheet from the repository root:
 
 ```bash
-npx tailwindcss -i ./src/input.css -o ./dist/output.css
+npm run build
 ```
 
 To rebuild the stylesheet automatically while editing:
 
 ```bash
-npx tailwindcss -i ./src/input.css -o ./dist/output.css --watch
+npm run watch:css
 ```
 
 Serve the repository root with a local static server and open `/src/index.html`. The project uses root-relative paths for its generated stylesheet and image assets, so it should be served from the repository root rather than opened directly as a file.
@@ -81,3 +81,7 @@ An internet connection is required. API availability and rate limits are control
 ## Notes
 
 The interface text is primarily Persian, while search terms for recipes, ingredients, areas, and categories should be entered in English to match TheMealDB's catalogue.
+
+## Continuous Integration
+
+GitHub Actions installs the locked dependencies with `npm ci` and runs `npm run build` on pull requests and pushes to `main`. This checks stylesheet generation; it does not replace browser testing against TheMealDB.
