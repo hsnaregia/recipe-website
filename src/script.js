@@ -1,3 +1,5 @@
+import { buildSearchUrl, extractIngredients, formatMealTitle } from "./recipe-utils.mjs";
+
 const modes = Array.from({ length: 6 }, (_, index) =>
   document.getElementById(`li${index + 1}`)
 );
@@ -75,21 +77,6 @@ function showHome() {
   toggle(nav, true);
   clearResults();
   ingredientsContainer.replaceChildren();
-}
-
-function buildSearchUrl(mode, query) {
-  const base = 'https://www.themealdb.com/api/json/v1/1/';
-  const encoded = encodeURIComponent(query.trim());
-
-  switch (mode) {
-    case 1: return `${base}search.php?s=${encoded}`;
-    case 2: return `${base}search.php?f=${encoded}`;
-    case 3: return `${base}random.php`;
-    case 4: return `${base}filter.php?i=${encoded}`;
-    case 5: return `${base}filter.php?a=${encoded}`;
-    case 6: return `${base}filter.php?c=${encoded}`;
-    default: throw new Error('Choose a search mode first.');
-  }
 }
 
 async function searchRecipes() {
@@ -192,61 +179,87 @@ async function openRecipe(meal) {
   toggle(nav, false);
   toggle(recipeContainer, true);
 
-  recipeImageSource.src = meal.strMealThumb || '';
-  recipeImageSource.alt = meal.strMeal || 'Recipe image';
+  if (meal.strMealThumb) {
+    recipeImageSource.src = meal.strMealThumb;
+    recipeImageSource.hidden = false;
+  } else {
+    recipeImageSource.removeAttribute("src");
+    recipeImageSource.hidden = true;
+  }
+  recipeImageSource.alt = meal.strMeal || "Recipe image";
   recipeName.textContent = meal.strMeal || 'Untitled recipe';
   instructions.textContent = meal.strInstructions || 'No instructions are available.';
 
   ingredientsContainer.replaceChildren();
-  for (let index = 1; index <= 20; index += 1) {
-    const ingredient = meal[`strIngredient${index}`]?.trim();
-    if (!ingredient) continue;
-
-    const measure = meal[`strMeasure${index}`]?.trim();
+  extractIngredients(meal).forEach(({ label }) => {
     const item = document.createElement('div');
     item.className = 'ingred_cont';
-    item.textContent = measure ? `${ingredient} - ${measure}` : ingredient;
+    item.textContent = label;
     ingredientsContainer.appendChild(item);
-  }
+  });
 }
 
 async function loadRandomMeals() {
-  for (let index = 0; index < 4; index += 1) {
-    try {
-      const response = await fetch('https://www.themealdb.com/api/json/v1/1/random.php');
+  const results = await Promise.allSettled(
+    randomCards.map(async () => {
+      const response = await fetch(buildSearchUrl(3));
       if (!response.ok) throw new Error(`Request failed: ${response.status}`);
       const data = await response.json();
       const meal = data.meals?.[0];
-      if (!meal) continue;
+      if (!meal) throw new Error("The API returned no random recipe.");
+      return meal;
+    })
+  );
 
-      const { card, title, image } = randomCards[index];
-      if (!title || !image || !card) continue;
+  results.forEach((result, index) => {
+    const { card, title, image } = randomCards[index];
+    if (!card || !title || !image) return;
 
-      title.textContent = meal.strMeal.length > 30
-        ? `${meal.strMeal.slice(0, 27)}...`
-        : meal.strMeal;
-      image.src = meal.strMealThumb;
-      image.alt = `${meal.strMeal} recipe`;
-
-      const open = () => openRecipe(meal);
-      card.setAttribute('role', 'button');
-      card.setAttribute('tabindex', '0');
-      card.setAttribute('aria-label', `Open recipe: ${meal.strMeal}`);
-      card.addEventListener('click', open);
-      card.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          open();
-        }
-      });
-    } catch (error) {
-      console.error('Could not load a random recipe:', error);
+    if (result.status === "rejected") {
+      title.textContent = "Unavailable";
+      image.hidden = true;
+      console.error("Could not load a random recipe:", result.reason);
+      return;
     }
-  }
+
+    const meal = result.value;
+    title.textContent = formatMealTitle(meal.strMeal);
+    if (meal.strMealThumb) {
+      image.src = meal.strMealThumb;
+      image.hidden = false;
+    } else {
+      image.removeAttribute("src");
+      image.hidden = true;
+    }
+    image.alt = `${meal.strMeal || "Recipe"} recipe`;
+
+    const open = () => openRecipe(meal);
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
+    card.setAttribute("aria-label", `Open recipe: ${meal.strMeal || "recipe"}`);
+    card.addEventListener("click", open);
+    card.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        open();
+      }
+    });
+  });
 }
 
 modes.forEach((item, index) => {
-  item?.addEventListener('click', () => selectMode(index + 1));
+  if (!item) return;
+  const mode = index + 1;
+  item.setAttribute("role", "button");
+  item.setAttribute("tabindex", "0");
+  item.setAttribute("aria-label", `Search recipes by ${["name", "letter", "random", "ingredient", "area", "category"][index]}`);
+  item.addEventListener("click", () => selectMode(mode));
+  item.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      selectMode(mode);
+    }
+  });
 });
 
 searchForm.addEventListener('submit', (event) => {
