@@ -19,5 +19,7 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Test recipe utility functions
+        run: npm test
       - name: Build Tailwind stylesheet
         run: npm run build
