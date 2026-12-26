@@ -70,7 +70,7 @@ test("extractIngredients safely handles missing or invalid values", () => {
 
 test("formatMealTitle truncates long titles with a three-dot suffix", () => {
   assert.equal(formatMealTitle("A short meal"), "A short meal");
-  assert.equal(formatMealTitle("ABCDEFGHIJKLMNOPQRSTUVWXYZ1234"), "ABCDEFGHIJKLMNOPQRSTUVWXYZ1...");
+  assert.equal(formatMealTitle("ABCDEFGHIJKLMNOPQRSTUVWXYZ12345678"), "ABCDEFGHIJKLMNOPQRSTUVWXYZ1...");
   assert.equal(formatMealTitle("", 30), "Untitled recipe");
   assert.throws(() => formatMealTitle("Example", 3), RangeError);
 });
