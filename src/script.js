@@ -16,12 +16,9 @@ const instructionText = document.getElementById('change_txt');
 const searchLock = document.getElementById('lock_txt');
 const returnButton = document.getElementById('return');
 
-const recipeImage = document.getElementById('recipe_img');
 const recipeImageSource = document.getElementById('recipe_img_src');
-const recipeNameContainer = document.getElementById('recipe_name_container');
 const recipeName = document.getElementById('recipe_name');
 const ingredientsContainer = document.getElementById('recipe_ingredients_container');
-const instructionsContainer = document.getElementById('instruction_container');
 const instructions = document.getElementById('instruction');
 
 const randomCards = Array.from({ length: 4 }, (_, index) => {
@@ -50,7 +47,10 @@ function toggle(element, visible) {
 
 function selectMode(mode) {
   activeMode = mode;
-  modes.forEach((item, index) => item?.classList.toggle('activate', index === mode - 1));
+  modes.forEach((item, index) => {
+    item?.classList.toggle('activate', index === mode - 1);
+    item?.setAttribute('aria-pressed', String(index === mode - 1));
+  });
   const needsInput = mode !== 3;
   toggle(searchImage, needsInput);
   toggle(searchInput, needsInput);
@@ -147,9 +147,16 @@ function renderResults(meals) {
 
     const image = document.createElement('img');
     image.className = 'card_img';
-    image.src = meal.strMealThumb || '';
     image.alt = meal.strMeal ? `${meal.strMeal} recipe` : 'Recipe image';
     image.loading = 'lazy';
+    if (meal.strMealThumb) {
+      image.src = meal.strMealThumb;
+      image.addEventListener('error', () => {
+        image.hidden = true;
+      }, { once: true });
+    } else {
+      image.hidden = true;
+    }
 
     card.append(title, image);
     card.addEventListener('click', () => openRecipe(meals[index]));
