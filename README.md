@@ -4,67 +4,74 @@ Foodgardi is a Persian-language recipe discovery website powered by [TheMealDB](
 
 ## Features
 
-- Search recipes by name
-- Search by the first letter of a recipe
+- Search recipes by name or first letter
 - Discover a random recipe
-- Filter recipes by main ingredient, area, or category
-- Browse random recipe suggestions on the home page
-- View recipe images, ingredients, measurements, and cooking instructions
-- Responsive recipe cards and a dedicated recipe details view
+- Filter by ingredient, area, or category
+- Browse random home-page suggestions
+- View recipe images, ingredients, measurements, and instructions
+- Keyboard-accessible search categories and random recipe cards
+- Parallel loading of home-page suggestions
+- Loading/error handling for failed API requests
 
 ## Tech Stack
 
 - HTML
 - CSS
 - Tailwind CSS 3
-- Vanilla JavaScript
+- Vanilla JavaScript (ES modules)
+- Node.js built-in test runner
 - TheMealDB API
 
 ## Getting Started
 
 Requirements: Node.js and npm.
 
-Install the development dependency:
+Install dependencies:
 
 ```bash
-npm install
+npm ci
 ```
 
-Run the utility tests and build the Tailwind stylesheet from the repository root:
+Run the unit tests:
 
 ```bash
 npm test
 ```
 
-```bash
+Build the Tailwind stylesheet:
 
 ```bash
 npm run build
 ```
 
-To rebuild the stylesheet automatically while editing:
+During development, rebuild the stylesheet automatically:
 
 ```bash
 npm run watch:css
 ```
 
-Serve the repository root with a local static server and open `/src/index.html`. The project uses root-relative paths for its generated stylesheet and image assets, so it should be served from the repository root rather than opened directly as a file.
+Serve the repository root with a local static server and open `/src/index.html`:
+
+```bash
+python -m http.server 8000
+```
+
+The project uses root-relative paths for its stylesheet and image assets, so serve it from the repository root rather than opening the HTML file directly.
 
 ## Project Structure
 
 ```text
 recipe-website/
 ├── assets/
-│   ├── back.png
-│   ├── chef.png
-│   └── search.png
 ├── dist/
-│   └── output.css
 ├── src/
 │   ├── animations.css
 │   ├── index.html
 │   ├── input.css
+│   ├── recipe-utils.mjs
 │   └── script.js
+├── tests/
+│   └── recipe-utils.test.mjs
 ├── tailwind.config.js
 ├── package.json
 └── package-lock.json
@@ -84,14 +91,12 @@ The application uses TheMealDB's public API endpoints:
 
 An internet connection is required. API availability and rate limits are controlled by TheMealDB.
 
+## Tests and Continuous Integration
+
+GitHub Actions runs `npm ci`, `npm test`, and `npm run build` on pull requests and pushes to `main`.
+
+The unit tests cover search URL construction, letter-search validation, ingredient extraction, and recipe-title formatting. They do not call the live TheMealDB service. Browser testing with network access is still required to validate the complete search and recipe-detail experience.
+
 ## Notes
 
-The interface text is primarily Persian, while search terms for recipes, ingredients, areas, and categories should be entered in English to match TheMealDB's catalogue.
-
-## Continuous Integration
-
-GitHub Actions installs the locked dependencies with `npm ci` and runs `npm run build` on pull requests and pushes to `main`. This checks stylesheet generation; it does not replace browser testing against TheMealDB.
-
-## Continuous Integration
-
-GitHub Actions installs the locked dependencies, runs the Node.js unit tests, and builds the Tailwind stylesheet on pull requests and pushes to `main`. Live recipe data still depends on TheMealDB and should be checked in a browser with network access.
+The interface text is primarily Persian, while recipe, ingredient, area, and category search terms should be entered in English to match TheMealDB's catalogue.
