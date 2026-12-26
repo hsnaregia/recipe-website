@@ -1,427 +1,234 @@
-const items = [];
-let all_meals =[];
-let random_meals = [];
-const btn = document.getElementById("search_btn");
-const txt = document.getElementById("change_txt");
+const modes = Array.from({ length: 6 }, (_, index) =>
+  document.getElementById(`li${index + 1}`)
+);
 
-const img_srch = document.getElementById("search_img");
-const input_sr = document.getElementById("search_input");
-const srch_btn = document.getElementById("search_btn");
-const lock = document.getElementById("lock_txt");
-const srch_form = document.getElementById("form");
-
-const main = document.getElementById("bot_main_menu");
+const main = document.getElementById('bot_main_menu');
 const nav = document.getElementById('nav');
-const srch_itm = document.getElementById("search_item");
-const returnizer = document.getElementById("return");
-const recipe_container = document.getElementById("recipe_container");
+const searchResults = document.getElementById('search_item');
+const recipeContainer = document.getElementById('recipe_container');
+const searchForm = document.getElementById('form');
+const searchInput = document.getElementById('search_input');
+const searchImage = document.getElementById('search_img');
+const searchButton = document.getElementById('search_btn');
+const instructionText = document.getElementById('change_txt');
+const searchLock = document.getElementById('lock_txt');
+const returnButton = document.getElementById('return');
 
-// varaiables for recipe parts 
-const rcp_img = document.getElementById('recipe_img');
-const rcp_img_src = document.getElementById('recipe_img_src');
-const rcp_name_cnt = document.getElementById('recipe_name_container');
-const rcp_name = document.getElementById('recipe_name');
-const rcp_ing_cnt = document.getElementById('recipe_ingredients_container');
-const inst_cnt = document.getElementById('instruction_container');
-const inst = document.getElementById('instruction');
-// end of it
-let allRows = 0;
-for (let index = 1; index < 7; index++) {
-  const element = document.getElementById(`li${index}`);
-  items[index - 1] = element;
+const recipeImage = document.getElementById('recipe_img');
+const recipeImageSource = document.getElementById('recipe_img_src');
+const recipeNameContainer = document.getElementById('recipe_name_container');
+const recipeName = document.getElementById('recipe_name');
+const ingredientsContainer = document.getElementById('recipe_ingredients_container');
+const instructionsContainer = document.getElementById('instruction_container');
+const instructions = document.getElementById('instruction');
+
+const randomMeals = [];
+let activeMode = 0;
+let allMeals = [];
+let rowCount = 0;
+
+const modeLabels = [
+  'اسم غذای مورد نظر را وارد کن!',
+  'حرف اول انگلیسی دستور پخت را وارد کن!',
+  'یک غذای تصادفی دریافت کن!',
+  'یک ماده اصلی را به انگلیسی وارد کن!',
+  'کشور مورد علاقه‌ات را وارد کن!',
+  'دسته‌بندی غذایی را وارد کن!',
+];
+
+function toggle(element, visible) {
+  element?.classList.toggle('show', visible);
+  element?.classList.toggle('hide', !visible);
 }
 
-function start() {
-  random_items();
-  items.forEach((item) => {
-    if (item) {
-      item.classList.remove("activate");
-      item.addEventListener("click", function () {
-        let id = this.id.slice(2, 3);
-        item.classList.remove("activate");
-        menu(parseInt(id));
-      });
-    }
-  });
- 
+function selectMode(mode) {
+  activeMode = mode;
+  modes.forEach((item, index) => item?.classList.toggle('activate', index === mode - 1));
+  const needsInput = mode !== 3;
+  toggle(searchImage, needsInput);
+  toggle(searchInput, needsInput);
+  toggle(searchButton, true);
+  toggle(searchLock, false);
+  instructionText.textContent = modeLabels[mode - 1];
+  searchInput.value = '';
+  searchInput.placeholder = mode === 2 ? 'یک حرف انگلیسی...' : 'جستجو به انگلیسی...';
+  searchInput.maxLength = mode === 2 ? 1 : 100;
 }
 
-
-function return_menu() {
-  
-  returnizer.addEventListener("click", function () {
-    all_meals=[];
-    random_meals=[];
-    recipe_container.classList.add("hide");
-    recipe_container.classList.remove("show");
-    main.classList.add('show');
-    main.classList.remove('hide');
-    nav.classList.add('show');
-    nav.classList.remove('hide');
-    delete_ercipe_menu(allRows);
-    start();
-  });
-}
-
-function menu(key) {
-  for (let index = 0; index < 6; index++) {
-    items[index].classList.remove("activate");
+function clearResults() {
+  for (let index = 0; index < rowCount; index += 1) {
+    document.getElementById(`row${index}`)?.remove();
   }
-  if (allRows != 0) {
-    delete_ercipe_menu(allRows);
-  }
+  rowCount = 0;
+  allMeals = [];
+}
 
-  switch (key) {
-    case 1:
-      allRows = 0;
-      items[0].classList.add("activate");
-      img_srch.classList.remove("hide");
-      main.classList.add("show");
-      main.classList.remove("hide");
-      srch_itm.classList.remove("show");
-      srch_itm.classList.add("hide");
-      img_srch.classList.add("show");
-      input_sr.classList.remove("hide");
-      input_sr.classList.add("show");
-      srch_btn.classList.remove("hide");
-      srch_btn.classList.add("show");
-      lock.classList.remove("show");
-      lock.classList.add("hide");
-      txt.innerText = "اسم غذای مورد نظر !";
+function showHome() {
+  toggle(recipeContainer, false);
+  toggle(searchResults, false);
+  toggle(main, true);
+  toggle(nav, true);
+  clearResults();
+  ingredientsContainer.replaceChildren();
+}
 
-      break;
-    case 2:
-      allRows = 0;
-      items[1].classList.add("activate");
-      img_srch.classList.remove("hide");
-      main.classList.add("show");
-      main.classList.remove("hide");
-      srch_itm.classList.remove("show");
-      srch_itm.classList.add("hide");
-      img_srch.classList.add("show");
-      input_sr.classList.remove("hide");
-      input_sr.classList.add("show");
-      srch_btn.classList.remove("hide");
-      srch_btn.classList.add("show");
-      lock.classList.remove("show");
-      lock.classList.add("hide");
-      txt.innerText = "حرف اول انگلیسی دستور پخت !";
+function buildSearchUrl(mode, query) {
+  const base = 'https://www.themealdb.com/api/json/v1/1/';
+  const encoded = encodeURIComponent(query.trim());
 
-      break;
-    case 3:
-      allRows = 0;
-      items[2].classList.add("activate");
-      img_srch.classList.remove("show");
-      main.classList.add("show");
-      main.classList.remove("hide");
-      srch_itm.classList.remove("show");
-      srch_itm.classList.add("hide");
-      img_srch.classList.add("hide");
-      input_sr.classList.remove("show");
-      input_sr.classList.add("hide");
-      srch_btn.classList.remove("hide");
-      srch_btn.classList.add("show");
-      lock.classList.remove("show");
-      lock.classList.add("hide");
-      txt.innerText = "یه غذای رندوم با جستجو!";
-
-      break;
-    case 4:
-      allRows = 0;
-      items[3].classList.add("activate");
-      img_srch.classList.remove("hide");
-      main.classList.add("show");
-      main.classList.remove("hide");
-      srch_itm.classList.remove("show");
-      srch_itm.classList.add("hide");
-      img_srch.classList.add("show");
-      input_sr.classList.remove("hide");
-      input_sr.classList.add("show");
-      srch_btn.classList.remove("hide");
-      srch_btn.classList.add("show");
-      lock.classList.remove("show");
-      lock.classList.add("hide");
-      txt.innerText = "یک ماده اصلی به انگلیسی !";
-
-      break;
-    case 5:
-      allRows = 0;
-      items[4].classList.add("activate");
-      img_srch.classList.remove("hide");
-      main.classList.add("show");
-      main.classList.remove("hide");
-      srch_itm.classList.remove("show");
-      srch_itm.classList.add("hide");
-      img_srch.classList.add("show");
-      input_sr.classList.remove("hide");
-      input_sr.classList.add("show");
-      srch_btn.classList.remove("hide");
-      srch_btn.classList.add("show");
-      lock.classList.remove("show");
-      lock.classList.add("hide");
-      txt.innerText = "کشور مورد علاقت !";
-
-      break;
-    case 6:
-      allRows = 0;
-      items[5].classList.add("activate");
-      img_srch.classList.remove("hide");
-      img_srch.classList.add("show");
-      input_sr.classList.remove("hide");
-      main.classList.add("show");
-      main.classList.remove("hide");
-      srch_itm.classList.remove("show");
-      srch_itm.classList.add("hide");
-      input_sr.classList.add("show");
-      srch_btn.classList.remove("hide");
-      srch_btn.classList.add("show");
-      lock.classList.remove("show");
-      lock.classList.add("hide");
-      txt.innerText = "دسته های غذایی مختلف !";
-
-      break;
-    default:
-      alert("no choice");
-      break;
+  switch (mode) {
+    case 1: return `${base}search.php?s=${encoded}`;
+    case 2: return `${base}search.php?f=${encoded}`;
+    case 3: return `${base}random.php`;
+    case 4: return `${base}filter.php?i=${encoded}`;
+    case 5: return `${base}filter.php?a=${encoded}`;
+    case 6: return `${base}filter.php?c=${encoded}`;
+    default: throw new Error('Choose a search mode first.');
   }
 }
 
+async function searchRecipes() {
+  if (!activeMode) {
+    alert('ابتدا یکی از روش‌های جستجو را انتخاب کن.');
+    return;
+  }
 
-function recipe_srch() {
-  let code;
-  let food_name = "";
+  const query = searchInput.value.trim();
+  if (activeMode !== 3 && !query) {
+    searchInput.focus();
+    return;
+  }
 
-  srch_form.addEventListener("submit", function (event) {
-    event.preventDefault();
+  if (activeMode === 2 && !/^[a-z]$/i.test(query)) {
+    alert('برای جستجوی حرفی فقط یک حرف انگلیسی وارد کن.');
+    return;
+  }
 
-    for (let index = 0; index < items.length; index++) {
-      if (items[index].classList.contains("activate")) {
-        code = items[index].id;
-        code = code.slice(2, 3);
-        console.log(code);
-        food_name = "";
-        break;
-      }
+  searchButton.disabled = true;
+  try {
+    const response = await fetch(buildSearchUrl(activeMode, query));
+    if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+    const data = await response.json();
+    const meals = data.meals || [];
+
+    if (!meals.length) {
+      alert('غذای مورد نظر پیدا نشد!');
+      return;
     }
-   
-    food_name = input_sr.value;
 
-    if (food_name === "" & code !=3) {
-      alert("پر کن");
-    } else if (code === 2 && food_name.length > 1) {
-      alert("کم ترش کن");
-    } else {
-      fetch_data(code, food_name);
+    allMeals = meals;
+    renderResults(meals);
+    toggle(main, false);
+    toggle(nav, false);
+    toggle(searchResults, true);
+  } catch (error) {
+    console.error('Recipe search failed:', error);
+    alert('دریافت دستور غذا با مشکل مواجه شد. دوباره تلاش کن.');
+  } finally {
+    searchButton.disabled = false;
+  }
+}
+
+function renderResults(meals) {
+  clearResults();
+  const mealsPerRow = 5;
+
+  meals.forEach((meal, index) => {
+    const rowIndex = Math.floor(index / mealsPerRow);
+    let row = document.getElementById(`row${rowIndex}`);
+
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'creative_row_1';
+      row.id = `row${rowIndex}`;
+      searchResults.appendChild(row);
+      rowCount += 1;
     }
+
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'card';
+    card.dataset.mealIndex = String(index);
+
+    const title = document.createElement('h2');
+    title.className = 'card_txt';
+    title.textContent = meal.strMeal || 'Untitled recipe';
+
+    const image = document.createElement('img');
+    image.className = 'card_img';
+    image.src = meal.strMealThumb || '';
+    image.alt = meal.strMeal ? `${meal.strMeal} recipe` : 'Recipe image';
+    image.loading = 'lazy';
+
+    card.append(title, image);
+    card.addEventListener('click', () => openRecipe(meals[index]));
+    row.appendChild(card);
   });
 }
 
-function fetch_data(code, food) {
-  all_meals =[];
-  const url = "https://www.themealdb.com/api/json/v1/1/";
-  let info = "";
-  console.log(food);
-  console.log(code);
-  if (code == 1) {
-    info = `${url}search.php?s=${food}`;
-    console.log(info);
-  } else if (code == 2) {
-    info = `${url}search.php?f=${food}`;
-    console.log(info);
-  } else if (code == 3) {
-    info = `${url}random.php?${food}`;
-    console.log(info);
-  } else if (code == 4) {
-    info = `${url}filter.php?i=${food}`;
-    console.log(info);
-  } else if (code == 5) {
-    info = `${url}filter.php?a=${food}`;
-    console.log(info);
-  } else if (code == 6) {
-    info = `${url}filter.php?c=${food}`;
-    console.log(info);
-  }
-  fetch(info)
-    .then((response) => response.json())
-    .then((data) => work_data(data));
-}
+function openRecipe(meal) {
+  if (!meal) return;
 
-function work_data(data) {
-  for( let index = 0 ; index <=data.meals.length ; index++){
-    all_meals[index] = data.meals[index]; 
-  }
-  console.log(data.meals);
-  if (data.meals == null) {
-    alert("غذای مورد نظر پیدا نشد!!");
-  } else {
-    main.classList.add("hide");
-    main.classList.remove("show");
-    srch_itm.classList.add("show");
-    srch_itm.classList.remove("hide");
+  toggle(main, false);
+  toggle(searchResults, false);
+  toggle(nav, false);
+  toggle(recipeContainer, true);
 
-    if (data.meals.length == 1) {
-      console.log("recipe page ...");
-    } else {
-      let foodNumber = data.meals.length;
-      let foodRows = foodNumber / 5;
-      generator(foodNumber, foodRows, data);
-    }
+  recipeImageSource.src = meal.strMealThumb || '';
+  recipeImageSource.alt = meal.strMeal || 'Recipe image';
+  recipeName.textContent = meal.strMeal || 'Untitled recipe';
+  instructions.textContent = meal.strInstructions || 'No instructions are available.';
+
+  ingredientsContainer.replaceChildren();
+  for (let index = 1; index <= 20; index += 1) {
+    const ingredient = meal[`strIngredient${index}`]?.trim();
+    if (!ingredient) continue;
+
+    const measure = meal[`strMeasure${index}`]?.trim();
+    const item = document.createElement('div');
+    item.className = 'ingred_cont';
+    item.textContent = measure ? `${ingredient} - ${measure}` : ingredient;
+    ingredientsContainer.appendChild(item);
   }
 }
 
-function generator(number, rows, data) {
-  let counter = 0;
-  let cardsInThisRow = Math.min(5, number - counter);
-
-  for (let index = 0; index < rows; index++) {
-    let rowDiv = document.createElement("div");
-    rowDiv.className = "creative_row_1";
-    rowDiv.id = `row${index}`;
-    srch_itm.appendChild(rowDiv);
-
-    for (let jindex = 0; jindex < cardsInThisRow; jindex++) {
-      if (counter >= number) break;
-      let card = document.createElement("div");
-      card.className = "card";
-      card.id = `recipe_${counter}`;
-
-      let cardTxt = document.createElement("h2");
-      cardTxt.className = `card_txt`;
-      cardTxt.id=`meal_item_${counter}`;
-      cardTxt.innerText = data.meals[counter].strMeal;
-
-      let cardImg = document.createElement("img");
-      cardImg.className = "card_img";
-      cardImg.src = data.meals[counter].strMealThumb;
-
-      card.appendChild(cardTxt);
-      card.appendChild(cardImg);
-
-      rowDiv.appendChild(card);
-      cardTxt.addEventListener('click' , function (){
-        click_handle(cardTxt.id , 1);
-      })
-      counter++;
-    }
-    allRows++;
-  }
-}
-
-// need work
-function delete_ercipe_menu(number) {
-  for (let index = 0; index < number; index++) {
-    const row = document.getElementById(`row${index}`);
-    if(!!row){
-        document.getElementById(`row${index}`).remove();
-    }
-  }
-}
-
-async function random_items() {
- 
-  let random_url = "https://www.themealdb.com/api/json/v1/1/random.php";
-
-  for (let index = 0; index < 4; index++) {
+async function loadRandomMeals() {
+  for (let index = 0; index < 4; index += 1) {
     try {
-      let fetched_data = await fetch(random_url);
-      let response = await fetched_data.json();
+      const response = await fetch('https://www.themealdb.com/api/json/v1/1/random.php');
+      if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+      const data = await response.json();
+      const meal = data.meals?.[0];
+      if (!meal) continue;
 
-      random_meals[index] = response.meals[0];
-      if (response.meals[0].strMeal.length > 30) {
-        document.getElementById(`random_itm_txt_${index + 1}`).innerHTML =
-          response.meals[0].strMeal.slice(0, 20) + "...";
-        
-        
-      } else { 
-        document.getElementById(`random_itm_txt_${index + 1}`).innerHTML =
-          response.meals[0].strMeal;
-        
-      }
-      document.getElementById(`random_itm_img_${index + 1}`).src =
-          response.meals[0].strMealThumb;
-      document.getElementById(`random_itm_txt_${index + 1}`).className=`meal_item_${index+1}`;
-      document.getElementById(`random_itm_txt_${index + 1}`).addEventListener('click', function() {
-        click_handle((index + 1) , 0);  
-      });
-      
+      randomMeals[index] = meal;
+      const title = document.getElementById(`random_itm_txt_${index + 1}`);
+      const image = document.getElementById(`random_itm_img_${index + 1}`);
+      title.textContent = meal.strMeal.length > 30
+        ? `${meal.strMeal.slice(0, 27)}...`
+        : meal.strMeal;
+      image.src = meal.strMealThumb;
+      image.alt = meal.strMeal;
+      title.onclick = () => openRecipe(meal);
     } catch (error) {
-      console.error("Error fetching data:", error);
+      console.error('Could not load a random recipe:', error);
     }
   }
 }
 
-function click_handle(id , opener) {
-  
-  let key ;
+modes.forEach((item, index) => {
+  item?.addEventListener('click', () => selectMode(index + 1));
+});
 
- 
-  if(opener == 0){
-    key = id-1;
-    data = random_meals[key];
-   
-  }else if(opener == 1){
-    key = String(id.slice(10,11));
-    key = parseInt(key);
-    data = all_meals[key];
-  }
-  main.classList.add('hide');
-  main.classList.remove('show');
-  srch_itm.classList.add('hide');
-  srch_itm.classList.remove('show');
-  nav.classList.add('hide');
-  nav.classList.remove('show');
-  recipe_container.classList.add('show');
-  recipe_container.classList.remove('hide');
+searchForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  searchRecipes();
+});
 
-  console.log(data);
-  recipe_generator(data);
+returnButton.addEventListener('click', showHome);
 
-}
-
-
-
-
-let ingredients = [];
-let measures = [];
-function recipe_generator(data){
-  var check;
-  for(let index = 0; index < 20 ; index++ ){
-    console.log(data[`strIngredient${index}`]);
-    
-    ingredients[index] = data[`strIngredient${index+1}`];
-    measures[index] = data[`strMeasure${index+1}`];
-    if(data[`strIngredient${index}`] == "" || data[`strIngredient${index}`] ==''){
-      check = index;
-      break;
-    }
-  }
-
-  console.log(check);
-
-  rcp_img.classList.add('show');
-  rcp_img.classList.remove('hide');
-  rcp_img_src.src=data.strMealThumb;
-  rcp_name_cnt.classList.add('show');
-  rcp_name_cnt.classList.remove('hide');
-  rcp_name.innerText="";
-  rcp_name.innerText=data.strMeal;
-  rcp_ing_cnt.classList.add('show');
-  rcp_ing_cnt.classList.remove('hide');
-  for(let index = 0 ; index<check-1 ; index++ ){
-    let ing = document.createElement('div');
-    ing.classList.add('ingred_cont');
-    ing.innerText=`${ingredients[index]} == ${measures[index]}}`;
-    rcp_ing_cnt.appendChild(ing);
-  }
-
-
-  inst_cnt.classList.add('show');
-  inst_cnt.classList.remove('hide');
-  inst.innerText= data.strInstructions;
-  console.log(ingredients , measures);
-}
-
-
-start();
-recipe_srch();
-return_menu();
+toggle(searchImage, false);
+toggle(searchInput, false);
+toggle(searchButton, false);
+toggle(searchLock, true);
+loadRandomMeals();
